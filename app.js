@@ -14,14 +14,32 @@ const PRODUCTS = [
 ];
 
 const CART_KEY = "ecom_cart_v1";
-function loadCart() { try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; } }
-function saveCart(c) { localStorage.setItem(CART_KEY, JSON.stringify(c)); }
 
 let cart = loadCart();
 
-function cartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
-function cartTotal() { return cart.reduce((s, i) => s + i.qty * productById(i.id).price, 0); }
-function productById(id) { return PRODUCTS.find(p => p.id === id); }
+function loadCart() {
+  try {
+    return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart(items) {
+  localStorage.setItem(CART_KEY, JSON.stringify(items));
+}
+
+function productById(id) {
+  return PRODUCTS.find(p => p.id === id);
+}
+
+function cartCount() {
+  return cart.reduce((sum, item) => sum + item.qty, 0);
+}
+
+function cartTotal() {
+  return cart.reduce((sum, item) => sum + item.qty * productById(item.id).price, 0);
+}
 
 function addToCart(id) {
   const existing = cart.find(i => i.id === id);
@@ -43,7 +61,10 @@ function changeQty(id, delta) {
   if (!item) return;
   item.qty += delta;
   if (item.qty <= 0) removeFromCart(id);
-  else { saveCart(cart); updateCartUI(); }
+  else {
+    saveCart(cart);
+    updateCartUI();
+  }
 }
 
 function updateCartUI() {
@@ -78,24 +99,6 @@ function renderCartItems() {
   }
   const totalEl = document.getElementById("cartTotal");
   if (totalEl) totalEl.textContent = "$" + cartTotal().toFixed(2);
-}
-
-function toggleCart(open) {
-  const overlay = document.getElementById("cartOverlay");
-  const drawer = document.getElementById("cartDrawer");
-  if (!overlay || !drawer) return;
-  if (open === undefined) open = !drawer.classList.contains("open");
-  overlay.classList.toggle("open", open);
-  drawer.classList.toggle("open", open);
-}
-
-function toast(msg) {
-  const t = document.getElementById("toast");
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(window.__toast);
-  window.__toast = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
 function starRating(r) {
@@ -134,9 +137,9 @@ function renderShop() {
     (cat === "all" || p.category === cat) &&
     (p.name.toLowerCase().includes(search) || p.desc.toLowerCase().includes(search))
   );
-  if (sort === "price-asc") list.sort((a,b)=>a.price-b.price);
-  else if (sort === "price-desc") list.sort((a,b)=>b.price-a.price);
-  else if (sort === "rating") list.sort((a,b)=>b.rating-a.rating);
+  if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
+  else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
+  else if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
   grid.innerHTML = list.length
     ? list.map(productCard).join("")
     : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:2rem">No products match.</p>`;
@@ -145,11 +148,11 @@ function renderShop() {
 function renderCategories() {
   const wrap = document.getElementById("categoriesWrap");
   if (!wrap) return;
-  const cats = [...new Set(PRODUCTS.map(p=>p.category))];
+  const cats = [...new Set(PRODUCTS.map(p => p.category))];
   wrap.innerHTML = cats.map(c => `
     <section class="category-section">
       <h3>${c}</h3>
-      <div class="product-grid">${PRODUCTS.filter(p=>p.category===c).map(productCard).join("")}</div>
+      <div class="product-grid">${PRODUCTS.filter(p => p.category === c).map(productCard).join("")}</div>
     </section>`).join("");
 }
 
@@ -164,7 +167,7 @@ function renderCategoryCards() {
     { name: "Sports", image: "img/category-sports.jpg", desc: "Performance essentials" }
   ];
   wrap.innerHTML = cats.map(c => {
-    const count = PRODUCTS.filter(p=>p.category===c.name).length;
+    const count = PRODUCTS.filter(p => p.category === c.name).length;
     return `<a class="cat-card" href="shop.html?category=${encodeURIComponent(c.name)}">
       <img src="${c.image}" alt="${c.name}" loading="lazy">
       <div class="cat-overlay">
@@ -178,8 +181,8 @@ function renderCategoryCards() {
 function populateCategoryFilter() {
   const sel = document.getElementById("categoryFilter");
   if (!sel) return;
-  const cats = [...new Set(PRODUCTS.map(p=>p.category))];
-  sel.innerHTML = `<option value="all">All categories</option>` + cats.map(c=>`<option value="${c}">${c}</option>`).join("");
+  const cats = [...new Set(PRODUCTS.map(p => p.category))];
+  sel.innerHTML = `<option value="all">All categories</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join("");
 }
 
 function initFromQuery() {
@@ -190,6 +193,32 @@ function initFromQuery() {
   if (cf && cat) cf.value = cat;
   const si = document.getElementById("searchInput");
   if (si && q) si.value = q;
+}
+
+function markActiveNav() {
+  const path = location.pathname.split("/").pop() || "index.html";
+  document.querySelectorAll("nav a").forEach(a => {
+    const href = a.getAttribute("href");
+    if (href === path || (path === "" && href === "index.html")) a.classList.add("active");
+  });
+}
+
+function toggleCart(open) {
+  const overlay = document.getElementById("cartOverlay");
+  const drawer = document.getElementById("cartDrawer");
+  if (!overlay || !drawer) return;
+  if (open === undefined) open = !drawer.classList.contains("open");
+  overlay.classList.toggle("open", open);
+  drawer.classList.toggle("open", open);
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
 function openProduct(id) {
@@ -209,14 +238,9 @@ function openProduct(id) {
   `;
   modal.classList.add("open");
 }
-function closeModal() { document.getElementById("productModal")?.classList.remove("open"); }
 
-function markActiveNav() {
-  const path = location.pathname.split("/").pop() || "index.html";
-  document.querySelectorAll("nav a").forEach(a => {
-    const href = a.getAttribute("href");
-    if (href === path || (path === "" && href === "index.html")) a.classList.add("active");
-  });
+function closeModal() {
+  document.getElementById("productModal")?.classList.remove("open");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -237,7 +261,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (sf) sf.addEventListener("change", renderShop);
 
   document.getElementById("cartOverlay")?.addEventListener("click", () => toggleCart(false));
-  document.getElementById("productModal")?.addEventListener("click", e => { if (e.target.id === "productModal") closeModal(); });
+  document.getElementById("productModal")?.addEventListener("click", e => {
+    if (e.target.id === "productModal") closeModal();
+  });
 });
 
 window.addToCart = addToCart;
